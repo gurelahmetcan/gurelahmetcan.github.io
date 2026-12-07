@@ -100,12 +100,28 @@
     play.addEventListener("click", () => { g.opened = true; render(); });
   }
 
+  // Hepsi bitince: görev tamamlandı, +1 REP.
+  const celebrate = () => {
+    document.querySelector(".passed")?.remove();
+    const el = document.createElement("div");
+    el.className = "passed";
+    el.setAttribute("role", "status");
+    el.innerHTML = `<p class="passed__title">Görev tamamlandı!</p><p class="passed__rep">+1 REP</p>`;
+    const close = () => { el.classList.add("is-out"); setTimeout(() => el.remove(), 400); };
+    el.addEventListener("click", close);
+    document.body.append(el);
+    setTimeout(close, 3800);
+  };
+  const allDone = () => games.every(isDone);
+
   const toggle = (g, value = !isDone(g)) => {
+    const was = allDone();
     const day = dayKey(g), h = (state.hist[g.id] ||= []);
     if (value) { state.done[g.id] = day; if (!h.includes(day)) h.push(day); }
     else { delete state.done[g.id]; state.hist[g.id] = h.filter((d) => d !== day); }
     state.hist[g.id] = prune(state.hist[g.id]);
     save(); render(g.id);
+    if (!was && allDone()) celebrate();
   };
 
   const strip = $("strip-tiles");

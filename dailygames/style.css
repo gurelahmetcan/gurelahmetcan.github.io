@@ -183,3 +183,12 @@ body:not(.js) .game a { font-weight: 600; font-size: var(--text-lg); color: var(
   .tile { border-radius: 12px; }
   .tile .icon--tile { border-radius: 9px; }
 }
+
+/* Hepsi bitince: görev tamamlandı */
+.passed { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-content: center; justify-items: center; gap: var(--space-xs); padding: var(--space-lg); text-align: center; cursor: pointer; background: color-mix(in oklab, var(--color-accent-ink) 72%, transparent); animation: passed-bg var(--dur-long) var(--ease-snap) both; }
+.passed__title { font-size: clamp(2.6rem, 1.4rem + 6vw, 5.2rem); font-weight: 600; line-height: 0.95; letter-spacing: var(--tracking-display); color: var(--color-accent); -webkit-text-stroke: 2px var(--color-accent-ink); paint-order: stroke fill; text-shadow: 4px 5px 0 var(--color-accent-ink); rotate: -4deg; animation: passed-in 520ms var(--ease-spring) both; }
+.passed__rep { font-size: clamp(1.8rem, 1rem + 3.6vw, 3.2rem); font-weight: 600; color: var(--color-mint); -webkit-text-stroke: 1.5px var(--color-accent-ink); paint-order: stroke fill; text-shadow: 3px 4px 0 var(--color-accent-ink); rotate: -4deg; animation: passed-in 520ms var(--ease-spring) 260ms both; }
+.passed.is-out { animation: passed-out 380ms var(--ease-snap) both; }
+@keyframes passed-bg { from { opacity: 0; } to { opacity: 1; } }
+@keyframes passed-in { 0% { opacity: 0; transform: translateY(40px) rotate(6deg); } 100% { opacity: 1; transform: none; } }
+@keyframes passed-out { to { opacity: 0; } }
