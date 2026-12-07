@@ -100,8 +100,35 @@
     play.addEventListener("click", () => { g.opened = true; render(); });
   }
 
+  // Kendi küçük zafer jingle'ımız: dosya yok, tarayıcıda sentezleniyor.
+  const fanfare = () => {
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const out = ac.createGain();
+      out.gain.value = 0.22;
+      out.connect(ac.destination);
+      const note = (freq, at, len, type = "square", vol = 1) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = type; o.frequency.value = freq;
+        const t = ac.currentTime + at;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t + len);
+        o.connect(g).connect(out);
+        o.start(t); o.stop(t + len + 0.05);
+      };
+      // Yükselen arpej, kısa bir nefes, sonra parlak bir akor.
+      [[392, 0], [494, 0.11], [587, 0.22], [784, 0.33]].forEach(([f, at]) => note(f, at, 0.16, "square", 0.55));
+      [[659, 0.52], [740, 0.63]].forEach(([f, at]) => note(f, at, 0.12, "square", 0.45));
+      [784, 988, 1175].forEach((f) => note(f, 0.78, 1.1, "triangle", 0.7));
+      note(196, 0.78, 1.1, "sawtooth", 0.25);
+      setTimeout(() => ac.close(), 2500);
+    } catch {}
+  };
+
   // Hepsi bitince: görev tamamlandı, +1 REP.
   const celebrate = () => {
+    fanfare();
     document.querySelector(".passed")?.remove();
     const el = document.createElement("div");
     el.className = "passed";
