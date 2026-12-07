@@ -43,7 +43,7 @@
     el.textContent = g.name[0];
     if (g.icon) {
       const img = new Image();
-      img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+      img.alt = ""; img.decoding = "async";
       img.onload = () => el.classList.add("icon--img");
       img.onerror = () => img.remove();
       img.src = g.icon;
