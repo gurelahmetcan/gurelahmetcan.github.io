@@ -105,37 +105,96 @@
     games.sort((a, b) => (pos.get(a.id) ?? 1e3 + a.def) - (pos.get(b.id) ?? 1e3 + b.def));
   };
   const placeAll = () => { for (const g of games) { list.append(g.li); strip.append(g.tile); } };
-  const saveOrder = () => { state.order = games.map((g) => g.id); save(); placeAll(); render(); };
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+  // FLIP: konumları ölç, DOM’u değiştir, eski yerden yeni yere kaydır.
+  const flip = (els, change) => {
+    const before = new Map(els.map((el) => [el, el.getBoundingClientRect()]));
+    change();
+    if (calm.matches) return;
+    for (const el of els) {
+      const a = before.get(el), b = el.getBoundingClientRect();
+      const dx = a.left - b.left, dy = a.top - b.top;
+      if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 260, easing: EASE });
+    }
+  };
+  const commit = () => { state.order = games.map((g) => g.id); save(); render(); };
+
   const shift = (g, dir, focusDir) => {
     const i = games.indexOf(g), j = i + dir;
     if (j < 0 || j >= games.length) return;
-    [games[i], games[j]] = [games[j], games[i]];
-    saveOrder();
+    flip([...games.map((x) => x.li), ...games.map((x) => x.tile)], () => {
+      [games[i], games[j]] = [games[j], games[i]];
+      placeAll();
+    });
+    commit();
     g.li.querySelector(`.move__btn[data-dir="${focusDir}"]`).focus();
   };
+
+  // Sürükle: satır parmağı izler, diğerleri yer açmak için kayar; bırakınca yerine oturur.
   const drag = (g, e) => {
+    if (e.button > 0) return;
     e.preventDefault();
+    const from = games.indexOf(g);
+    const rows = games.map((x) => x.li);
+    const boxes = rows.map((li) => { const r = li.getBoundingClientRect(); return { top: r.top + scrollY, h: r.height }; });
+    const gap = boxes.length > 1 ? boxes[1].top - boxes[0].top - boxes[0].h : 0;
+    const step = boxes[from].h + gap;
+    const startY = e.clientY + scrollY;
+    let lastY = e.clientY, to = from, dy = 0, raf = 0, active = true;
+
+    document.body.classList.add("is-dragging-list");
     g.li.classList.add("is-dragging");
-    const onMove = (ev) => {
-      const others = games.filter((o) => o !== g);
-      let idx = others.findIndex((o) => { const r = o.li.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
-      if (idx < 0) idx = others.length;
-      if (idx === games.indexOf(g)) return;
-      others.splice(idx, 0, g);
-      games.splice(0, games.length, ...others);
-      placeAll();
+    for (const li of rows) if (li !== g.li) li.style.transition = `transform 220ms ${EASE}`;
+
+    const update = () => {
+      dy = lastY + scrollY - startY;
+      const min = boxes[0].top - boxes[from].top, max = boxes[boxes.length - 1].top - boxes[from].top;
+      dy = Math.max(min - step * 0.6, Math.min(max + step * 0.6, dy));
+      g.li.style.transform = `translateY(${dy}px)`;
+      const centre = boxes[from].top + boxes[from].h / 2 + dy;
+      to = 0;
+      boxes.forEach((b, i) => { if (i !== from && b.top + b.h / 2 < centre) to++; });
+      rows.forEach((li, i) => {
+        if (i === from) return;
+        let off = 0;
+        if (from < to && i > from && i <= to) off = -step;
+        if (to < from && i >= to && i < from) off = step;
+        li.style.transform = off ? `translateY(${off}px)` : "";
+      });
     };
-    // Satırlar taşınırken DOM yeniden dizildiği için olayları pencereden dinle.
+    // Kenara yaklaşınca sayfayı kaydır.
+    const tick = () => {
+      if (!active) return;
+      const edge = 72, v = lastY < edge ? -(edge - lastY) / 4 : lastY > innerHeight - edge ? (lastY - innerHeight + edge) / 4 : 0;
+      if (v) { scrollBy(0, v); update(); }
+      raf = requestAnimationFrame(tick);
+    };
+    const onMove = (ev) => { lastY = ev.clientY; update(); };
     const onUp = () => {
+      active = false;
+      cancelAnimationFrame(raf);
       removeEventListener("pointermove", onMove);
       removeEventListener("pointerup", onUp);
       removeEventListener("pointercancel", onUp);
+      const visualTop = g.li.getBoundingClientRect().top;
+      for (const li of rows) { li.style.transition = ""; li.style.transform = ""; }
+      flip(games.map((x) => x.tile), () => {
+        games.splice(from, 1);
+        games.splice(to, 0, g);
+        placeAll();
+      });
+      const land = visualTop - g.li.getBoundingClientRect().top;
+      if (land && !calm.matches) g.li.animate([{ transform: `translateY(${land}px)` }, { transform: "none" }], { duration: 200, easing: EASE });
       g.li.classList.remove("is-dragging");
-      saveOrder();
+      document.body.classList.remove("is-dragging-list");
+      if (to !== from) commit();
     };
     addEventListener("pointermove", onMove);
     addEventListener("pointerup", onUp);
     addEventListener("pointercancel", onUp);
+    raf = requestAnimationFrame(tick);
   };
   const sortBtn = $("sort"), resetBtn = $("sort-reset");
   sortBtn.addEventListener("click", () => {
@@ -147,8 +206,11 @@
   });
   resetBtn.addEventListener("click", () => {
     delete state.order;
-    games.sort((a, b) => a.def - b.def);
-    save(); placeAll(); render();
+    flip([...games.map((x) => x.li), ...games.map((x) => x.tile)], () => {
+      games.sort((a, b) => a.def - b.def);
+      placeAll();
+    });
+    save(); render();
   });
   sortOrder();
   placeAll();

@@ -127,7 +127,10 @@ mark { background: color-mix(in oklab, var(--color-accent) 70%, transparent); co
 .move__grip { cursor: grab; touch-action: none; }
 .move svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .games .game:first-child .move__btn[data-dir="-1"], .games .game:last-child .move__btn[data-dir="1"] { visibility: hidden; }
-.game.is-dragging { position: relative; z-index: var(--z-raised); box-shadow: var(--shadow-card), inset 0 0 0 2px var(--color-accent); translate: 0 -2px; }
+.game { position: relative; }
+.game.is-dragging { z-index: var(--z-raised); box-shadow: var(--shadow-card), 0 18px 30px -12px color-mix(in oklab, var(--color-edge) 60%, transparent), inset 0 0 0 2px var(--color-accent); }
+.is-dragging-list { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.is-dragging-list .game:not(.is-dragging) { pointer-events: none; }
 .game.is-dragging .move__grip { cursor: grabbing; }
 .games { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-sm); }
 .game { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs); padding-right: var(--space-sm); border-radius: var(--radius-stock); background: var(--grain), var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule), 0 3px 0 0 var(--color-edge); transition: background-color var(--dur-short) var(--ease-snap); }
