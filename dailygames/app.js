@@ -102,7 +102,7 @@
 
   // Görev tamamlandı sesi. Son oyuna gelince önceden yüklenir.
   let sfx;
-  const loadSfx = () => { if (!sfx) { sfx = new Audio("assets/sounds/mission-passed.mp3"); sfx.preload = "auto"; sfx.volume = 0.8; } return sfx; };
+  const loadSfx = () => { if (!sfx) { sfx = new Audio("assets/sounds/mission-passed.mp3"); sfx.preload = "auto"; sfx.volume = 0.4; } return sfx; };
   const fanfare = () => { const a = loadSfx(); a.currentTime = 0; a.play().catch(() => {}); };
 
   // Hepsi bitince: görev tamamlandı, +1 REP.
