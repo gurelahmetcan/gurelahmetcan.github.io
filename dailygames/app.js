@@ -4,11 +4,17 @@
   const $ = (id) => document.getElementById(id);
 
   const load = () => {
-    try { return Object.assign({ done: {}, skip: {} }, JSON.parse(localStorage.getItem(KEY))); }
-    catch { return { done: {}, skip: {} }; }
+    const blank = () => ({ done: {}, skip: {}, hist: {}, perfect: [] });
+    try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY))); }
+    catch { return blank(); }
   };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
   const state = load();
+  // Eski kayıtlar: bugünkü "bitti"leri geçmişe taşı.
+  for (const [id, day] of Object.entries(state.done)) {
+    const h = (state.hist[id] ||= []);
+    if (!h.includes(day)) h.push(day);
+  }
 
   // Bir oyunun "bugünü": kendi sıfırlanma saat dilimindeki tarih.
   const tzOpt = (tz) => (tz && tz !== "local" ? { timeZone: tz } : {});
@@ -21,6 +27,17 @@
     );
     return DAY - ((p.hour * 60 + p.minute) * 60 + p.second) * 1000;
   };
+  // Seri: bugün (ya da henüz oynanmadıysa dün) geriye doğru kesintisiz gün sayısı.
+  const prevDay = (key) => new Date(Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10)) - DAY).toISOString().slice(0, 10);
+  const run = (days, today) => {
+    const set = new Set(days);
+    let d = set.has(today) ? today : prevDay(today), n = 0;
+    while (set.has(d)) { n++; d = prevDay(d); }
+    return n;
+  };
+  const prune = (days) => { const cut = new Date(Date.now() - 400 * DAY).toISOString().slice(0, 10); return days.filter((d) => d >= cut); };
+  const localKey = () => dayKey({ reset: "local" });
+  const flame = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 3.2 4.5 5.4 4.5 10a4.5 4.5 0 0 1-9 0c0-2 1-3.4 2.2-4.4.1 1.5.8 2.6 1.8 3.1C11 9.6 10.6 6.4 12 3z"/></svg>';
   const fmtLeft = (ms) => {
     const m = Math.max(1, Math.ceil(ms / 60000));
     const h = Math.floor(m / 60), mm = m % 60;
@@ -64,8 +81,9 @@
     play.append(icon(g));
     const txt = document.createElement("span");
     txt.className = "game__text";
-    txt.innerHTML = `<span class="game__name"></span><span class="game__meta"></span>`;
-    txt.firstChild.textContent = g.name;
+    txt.innerHTML = `<span class="game__row"><span class="game__name"></span><span class="streak" hidden></span></span><span class="game__meta"></span>`;
+    txt.querySelector(".game__name").textContent = g.name;
+    g.streak = txt.querySelector(".streak");
     play.append(txt);
     const tog = document.createElement("button");
     tog.type = "button"; tog.className = "tick";
@@ -82,7 +100,10 @@
   }
 
   const toggle = (g, value = !isDone(g)) => {
-    if (value) state.done[g.id] = dayKey(g); else delete state.done[g.id];
+    const day = dayKey(g), h = (state.hist[g.id] ||= []);
+    if (value) { state.done[g.id] = day; if (!h.includes(day)) h.push(day); }
+    else { delete state.done[g.id]; state.hist[g.id] = h.filter((d) => d !== day); }
+    state.hist[g.id] = prune(state.hist[g.id]);
     save(); render(g.id);
   };
 
@@ -227,14 +248,21 @@
       next.classList.add("next--done");
       next.innerHTML = `<div class="next__body"><p class="next__label">Bugünlük bu kadar</p>
         <h2 class="next__name">Hepsi bitti.</h2>
-        <p class="next__meta">İlk yeni bulmaca <mark>${fmtLeft(soon)}</mark> sonra.</p></div>`;
+        <p class="next__meta">İlk yeni bulmaca <mark>${fmtLeft(soon)}</mark> sonra.</p>
+        ${perfectRun() > 1 ? `<p class="next__streak">${flame}<span><span class="num">${perfectRun()}</span> gündür hepsini bitiriyorsun.</span></p>` : ""}</div>`;
       return;
     }
     const big = icon(cur, "icon--big");
     const body = document.createElement("div");
     body.className = "next__body";
     body.innerHTML = `<p class="next__label">${cur.opened ? "Oynuyorsun" : "Sıradaki"}</p><h2 class="next__name"></h2>
-      <p class="next__meta">Bu bulmaca <span class="num"></span> sonra yenileniyor.</p><div class="next__actions"></div>`;
+      <p class="next__meta">Bu bulmaca <span class="num"></span> sonra yenileniyor.</p><p class="next__streak" hidden></p><div class="next__actions"></div>`;
+    const cs = run(state.hist[cur.id] || [], dayKey(cur));
+    if (cs > 0) {
+      const line = body.querySelector(".next__streak");
+      line.hidden = false;
+      line.innerHTML = `${flame}<span><span class="num">${cs}</span> günlük serin var. Bugün bitirirsen <span class="num">${cs + 1}</span> olur.</span>`;
+    }
     body.querySelector("h2").textContent = cur.name;
     body.querySelector(".num").textContent = fmtLeft(msToReset(cur));
     const acts = body.querySelector(".next__actions");
@@ -262,6 +290,7 @@
     next.append(big, body);
   };
 
+  const perfectRun = () => run(state.perfect, localKey());
   const render = (poppedId) => {
     let n = 0;
     for (const g of games) {
@@ -273,7 +302,23 @@
       g.tog.setAttribute("aria-pressed", d);
       g.tog.setAttribute("aria-label", d ? `${g.name}: bitti işaretini kaldır` : `${g.name}: bitti olarak işaretle`);
       g.meta.textContent = `Yenisi ${fmtLeft(msToReset(g))} sonra`;
+      const k = run(state.hist[g.id] || [], dayKey(g));
+      g.streak.hidden = k < 2;
+      g.streak.classList.toggle("streak--live", d);
+      g.streak.innerHTML = `${flame}<span class="num">${k}</span>`;
+      g.streak.title = d ? `${k} gündür üst üste` : `${k} günlük seri, bugün bitirirsen devam eder`;
+      g.streak.setAttribute("aria-label", g.streak.title);
     }
+    // Hepsinin bittiği günler (yerel takvim).
+    const today = localKey(), all = n === games.length, had = state.perfect.includes(today);
+    if (all !== had) {
+      state.perfect = all ? prune([...state.perfect, today]) : state.perfect.filter((x) => x !== today);
+      save();
+    }
+    const pr = perfectRun(), pEl = $("perfect");
+    pEl.hidden = pr < 2;
+    pEl.innerHTML = `${flame}<span><span class="num">${pr}</span> gün hepsi</span>`;
+    pEl.classList.toggle("is-live", all);
     $("today").textContent = new Intl.DateTimeFormat("tr-TR", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
     $("count-done").textContent = n;
     $("count-all").textContent = games.length;
