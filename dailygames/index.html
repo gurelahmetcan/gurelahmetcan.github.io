@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Günün oyunları</title>
+<meta name="description" content="Her gün oynadığımız bulmaca oyunları, sırayla.">
+<meta name="color-scheme" content="light dark">
+<script>
+  // Tema: seçim yoksa sistemi izler. İlk boyamadan önce uygulanır.
+  try { const t = localStorage.getItem("dailygames:theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/chillax-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="page">
+
+  <div class="bar">
+    <p class="bar__date" id="today">Bugün</p>
+    <button type="button" class="theme" id="theme" hidden aria-label="Koyu temaya geç">
+      <svg class="theme__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      <svg class="theme__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+    </button>
+  </div>
+
+  <header class="top">
+    <h1>Günün oyunları</h1>
+    <p class="top__count" id="count" hidden><span class="num" id="count-done">0</span><span class="top__of">/ <span class="num" id="count-all">0</span></span></p>
+  </header>
+
+  <!-- İmza: her oyun bir karton kare. Biten kare yeşile döner. -->
+  <section class="strip" aria-label="Bugünkü ilerleme" id="strip" hidden>
+    <div class="strip__tiles" id="strip-tiles"></div>
+  </section>
+
+  <section class="next" id="next" hidden aria-live="polite"></section>
+
+  <section class="all">
+    <div class="all__head">
+      <h2>Hepsi</h2>
+      <button type="button" class="link" id="sort-reset" hidden>Varsayılan sıra</button>
+      <button type="button" class="chip" id="sort" hidden aria-pressed="false">Sırala</button>
+    </div>
+    <!--
+      OYUN LİSTESİ: yeni oyun eklemek için bir <li> kopyala. Sıra buradaki sıradır.
+      data-reset: "local" (oyuncunun kendi gece yarısı) veya bir saat dilimi ("UTC", "America/New_York", "Etc/GMT-2" = UTC+2).
+      data-icon: assets/icons içindeki ikon dosyası (yoksa adın baş harfi gösterilir).
+      data-tint: ikon yoksa kare rengi: pear, blue, coral, mint.
+    -->
+    <ol class="games" id="games">
+      <li data-id="wordle" data-reset="local" data-tint="mint" data-icon="assets/icons/wordle.png">
+        <a href="https://www.nytimes.com/games/wordle/index.html">Wordle</a>
+      </li>
+      <li data-id="connections" data-reset="local" data-tint="blue" data-icon="assets/icons/connections.png">
+        <a href="https://www.nytimes.com/games/connections">Connections</a>
+      </li>
+      <li data-id="strands" data-reset="local" data-tint="pear" data-icon="assets/icons/strands.png">
+        <a href="https://www.nytimes.com/games/strands">Strands</a>
+      </li>
+      <!-- Saat tahmini: sitenin kodunda net bulunamadı. -->
+      <li data-id="valodle" data-reset="Etc/GMT-2" data-tint="coral" data-icon="assets/icons/valodle.webp">
+        <a href="https://valodle.eu/classic">Valodle</a>
+      </li>
+      <!-- LoLdle Avrupa döngüsü: UTC+2 gece yarısı (sitenin kendi metni). -->
+      <li data-id="loldle" data-reset="Etc/GMT-2" data-tint="blue" data-icon="assets/icons/loldle.ico">
+        <a href="https://loldle.net/">LoLdle</a>
+      </li>
+      <li data-id="perceptle" data-reset="local" data-tint="pear">
+        <a href="https://perceptle.com/">Perceptle</a>
+      </li>
+      <li data-id="krillion" data-reset="America/New_York" data-tint="coral" data-icon="assets/icons/krillion.png">
+        <a href="https://krillion.io/">Krillion</a>
+      </li>
+      <!-- Saat tahmini. -->
+      <li data-id="tradle" data-reset="UTC" data-tint="blue" data-icon="assets/icons/tradle.ico">
+        <a href="https://tradle.net/">Tradle</a>
+      </li>
+      <!-- Saat tahmini. -->
+      <li data-id="semantle" data-reset="UTC" data-tint="mint" data-icon="assets/icons/semantle.ico">
+        <a href="https://semantle.com/">Semantle</a>
+      </li>
+      <!-- Saat tahmini. -->
+      <li data-id="fermi" data-reset="local" data-tint="pear" data-icon="assets/icons/fermi.png">
+        <a href="https://fermi.gg/">Fermi</a>
+      </li>
+      <!-- Saat tahmini. -->
+      <li data-id="hbd" data-reset="local" data-tint="coral" data-icon="assets/icons/hbd.ico">
+        <a href="https://hbd.gg/play/">HBD</a>
+      </li>
+    </ol>
+  </section>
+
+</main>
+<script src="app.js"></script>
+</body>
+</html>

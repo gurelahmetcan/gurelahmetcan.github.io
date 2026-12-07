@@ -1,0 +1,247 @@
+(() => {
+  const KEY = "dailygames:v1";
+  const DAY = 86400000;
+  const $ = (id) => document.getElementById(id);
+
+  const load = () => {
+    try { return Object.assign({ done: {}, skip: {} }, JSON.parse(localStorage.getItem(KEY))); }
+    catch { return { done: {}, skip: {} }; }
+  };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+  const state = load();
+
+  // Bir oyunun "bugünü": kendi sıfırlanma saat dilimindeki tarih.
+  const tzOpt = (tz) => (tz && tz !== "local" ? { timeZone: tz } : {});
+  const dayKey = (g, now = new Date()) =>
+    new Intl.DateTimeFormat("en-CA", { ...tzOpt(g.reset), year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const msToReset = (g, now = new Date()) => {
+    const p = Object.fromEntries(
+      new Intl.DateTimeFormat("en-GB", { ...tzOpt(g.reset), hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" })
+        .formatToParts(now).map((x) => [x.type, +x.value])
+    );
+    return DAY - ((p.hour * 60 + p.minute) * 60 + p.second) * 1000;
+  };
+  const fmtLeft = (ms) => {
+    const m = Math.max(1, Math.ceil(ms / 60000));
+    const h = Math.floor(m / 60), mm = m % 60;
+    return h ? (mm ? `${h} sa ${mm} dk` : `${h} sa`) : `${mm} dk`;
+  };
+
+  const games = [...document.querySelectorAll("#games > li")].map((li, def) => {
+    const a = li.querySelector("a");
+    return { li, def, id: li.dataset.id, name: a.textContent.trim(), url: a.href, icon: li.dataset.icon, tint: li.dataset.tint || "pear", reset: li.dataset.reset || "local" };
+  });
+
+  const isDone = (g) => state.done[g.id] === dayKey(g);
+  const isSkipped = (g) => state.skip[g.id] === dayKey(g);
+
+  const icon = (g, cls) => {
+    const el = document.createElement("span");
+    el.className = `icon ${cls || ""}`;
+    el.dataset.tint = g.tint;
+    el.setAttribute("aria-hidden", "true");
+    el.textContent = g.name[0];
+    if (g.icon) {
+      const img = new Image();
+      img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+      img.onload = () => el.classList.add("icon--img");
+      img.onerror = () => img.remove();
+      img.src = g.icon;
+      el.append(img);
+    }
+    return el;
+  };
+
+  const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  // Listeyi kartona çevir.
+  for (const g of games) {
+    g.li.textContent = "";
+    g.li.className = "game";
+    const play = document.createElement("a");
+    play.className = "game__main";
+    play.href = g.url; play.target = "_blank"; play.rel = "noopener";
+    play.append(icon(g));
+    const txt = document.createElement("span");
+    txt.className = "game__text";
+    txt.innerHTML = `<span class="game__name"></span><span class="game__meta"></span>`;
+    txt.firstChild.textContent = g.name;
+    play.append(txt);
+    const tog = document.createElement("button");
+    tog.type = "button"; tog.className = "tick";
+    tog.innerHTML = check;
+    tog.addEventListener("click", () => toggle(g));
+    const move = document.createElement("span");
+    move.className = "move";
+    move.innerHTML = `<button type="button" class="move__btn" data-dir="-1" aria-label="${g.name}: yukarı taşı"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="move__btn" data-dir="1" aria-label="${g.name}: aşağı taşı"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="move__grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`;
+    move.querySelectorAll(".move__btn").forEach((b) => b.addEventListener("click", () => shift(g, +b.dataset.dir, b.dataset.dir)));
+    move.querySelector(".move__grip").addEventListener("pointerdown", (e) => drag(g, e));
+    g.li.append(play, tog, move);
+    g.meta = txt.lastChild; g.tog = tog;
+    play.addEventListener("click", () => { g.opened = true; render(); });
+  }
+
+  const toggle = (g, value = !isDone(g)) => {
+    if (value) state.done[g.id] = dayKey(g); else delete state.done[g.id];
+    save(); render(g.id);
+  };
+
+  const strip = $("strip-tiles");
+  for (const g of games) {
+    const t = document.createElement("a");
+    t.className = "tile"; t.href = g.url; t.target = "_blank"; t.rel = "noopener";
+    t.setAttribute("aria-label", g.name);
+    t.append(icon(g, "icon--tile"));
+    t.insertAdjacentHTML("beforeend", `<span class="tile__check">${check}</span>`);
+    t.addEventListener("click", () => { g.opened = true; render(); });
+    g.tile = t;
+    strip.append(t);
+  }
+
+  // Sıralama: her ziyaretçinin kendi tarayıcısında. Listeye sonradan eklenen oyunlar sona gelir.
+  const list = $("games");
+  const sortOrder = () => {
+    const pos = new Map((state.order || []).map((id, i) => [id, i]));
+    games.sort((a, b) => (pos.get(a.id) ?? 1e3 + a.def) - (pos.get(b.id) ?? 1e3 + b.def));
+  };
+  const placeAll = () => { for (const g of games) { list.append(g.li); strip.append(g.tile); } };
+  const saveOrder = () => { state.order = games.map((g) => g.id); save(); placeAll(); render(); };
+  const shift = (g, dir, focusDir) => {
+    const i = games.indexOf(g), j = i + dir;
+    if (j < 0 || j >= games.length) return;
+    [games[i], games[j]] = [games[j], games[i]];
+    saveOrder();
+    g.li.querySelector(`.move__btn[data-dir="${focusDir}"]`).focus();
+  };
+  const drag = (g, e) => {
+    e.preventDefault();
+    g.li.classList.add("is-dragging");
+    const onMove = (ev) => {
+      const others = games.filter((o) => o !== g);
+      let idx = others.findIndex((o) => { const r = o.li.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+      if (idx < 0) idx = others.length;
+      if (idx === games.indexOf(g)) return;
+      others.splice(idx, 0, g);
+      games.splice(0, games.length, ...others);
+      placeAll();
+    };
+    // Satırlar taşınırken DOM yeniden dizildiği için olayları pencereden dinle.
+    const onUp = () => {
+      removeEventListener("pointermove", onMove);
+      removeEventListener("pointerup", onUp);
+      removeEventListener("pointercancel", onUp);
+      g.li.classList.remove("is-dragging");
+      saveOrder();
+    };
+    addEventListener("pointermove", onMove);
+    addEventListener("pointerup", onUp);
+    addEventListener("pointercancel", onUp);
+  };
+  const sortBtn = $("sort"), resetBtn = $("sort-reset");
+  sortBtn.addEventListener("click", () => {
+    const on = !list.classList.contains("is-sorting");
+    list.classList.toggle("is-sorting", on);
+    sortBtn.textContent = on ? "Tamam" : "Sırala";
+    sortBtn.setAttribute("aria-pressed", on);
+    resetBtn.hidden = !on;
+  });
+  resetBtn.addEventListener("click", () => {
+    delete state.order;
+    games.sort((a, b) => a.def - b.def);
+    save(); placeAll(); render();
+  });
+  sortOrder();
+  placeAll();
+
+  const next = $("next");
+
+  const renderNext = () => {
+    const open = games.filter((g) => !isDone(g));
+    const cur = open.find((g) => !isSkipped(g)) || open[0];
+    next.textContent = "";
+    next.className = "next sheet";
+    if (!cur) {
+      const soon = games.reduce((a, g) => Math.min(a, msToReset(g)), Infinity);
+      next.classList.add("next--done");
+      next.innerHTML = `<div class="next__body"><p class="next__label">Bugünlük bu kadar</p>
+        <h2 class="next__name">Hepsi bitti.</h2>
+        <p class="next__meta">İlk yeni bulmaca <mark>${fmtLeft(soon)}</mark> sonra.</p></div>`;
+      return;
+    }
+    const big = icon(cur, "icon--big");
+    const body = document.createElement("div");
+    body.className = "next__body";
+    body.innerHTML = `<p class="next__label">${cur.opened ? "Oynuyorsun" : "Sıradaki"}</p><h2 class="next__name"></h2>
+      <p class="next__meta">Bu bulmaca <span class="num"></span> sonra yenileniyor.</p><div class="next__actions"></div>`;
+    body.querySelector("h2").textContent = cur.name;
+    body.querySelector(".num").textContent = fmtLeft(msToReset(cur));
+    const acts = body.querySelector(".next__actions");
+
+    const play = document.createElement("a");
+    play.className = "btn" + (cur.opened ? "" : " btn--primary");
+    play.href = cur.url; play.target = "_blank"; play.rel = "noopener";
+    play.textContent = cur.opened ? "Tekrar aç" : "Oyna";
+    play.addEventListener("click", () => { cur.opened = true; render(); });
+
+    const done = document.createElement("button");
+    done.type = "button";
+    done.className = "btn" + (cur.opened ? " btn--primary" : "");
+    done.textContent = "Bitti";
+    done.addEventListener("click", () => toggle(cur, true));
+    acts.append(play, done);
+
+    if (open.length > 1) {
+      const skip = document.createElement("button");
+      skip.type = "button"; skip.className = "link";
+      skip.textContent = "Sonra oynarım";
+      skip.addEventListener("click", () => { state.skip[cur.id] = dayKey(cur); save(); render(); });
+      acts.append(skip);
+    }
+    next.append(big, body);
+  };
+
+  const render = (poppedId) => {
+    let n = 0;
+    for (const g of games) {
+      const d = isDone(g);
+      if (d) n++;
+      g.li.classList.toggle("is-done", d);
+      g.tile.classList.toggle("is-done", d);
+      g.tile.classList.toggle("is-pop", d && g.id === poppedId);
+      g.tog.setAttribute("aria-pressed", d);
+      g.tog.setAttribute("aria-label", d ? `${g.name}: bitti işaretini kaldır` : `${g.name}: bitti olarak işaretle`);
+      g.meta.textContent = `Yenisi ${fmtLeft(msToReset(g))} sonra`;
+    }
+    $("today").textContent = new Intl.DateTimeFormat("tr-TR", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+    $("count-done").textContent = n;
+    $("count-all").textContent = games.length;
+    renderNext();
+    const open = games.filter((g) => !isDone(g));
+    const cur = open.find((g) => !isSkipped(g)) || open[0];
+    for (const g of games) g.tile.classList.toggle("is-current", g === cur);
+  };
+
+  // Tema düğmesi: sistemin tersine geçer; sisteme eşit olunca seçimi siler ve sistemi izlemeye döner.
+  const sys = matchMedia("(prefers-color-scheme: dark)");
+  const root = document.documentElement;
+  const current = () => root.dataset.theme || (sys.matches ? "dark" : "light");
+  const themeBtn = $("theme");
+  const syncTheme = () => themeBtn.setAttribute("aria-label", current() === "dark" ? "Açık temaya geç" : "Koyu temaya geç");
+  themeBtn.addEventListener("click", () => {
+    const want = current() === "dark" ? "light" : "dark";
+    if (want === (sys.matches ? "dark" : "light")) { delete root.dataset.theme; try { localStorage.removeItem("dailygames:theme"); } catch {} }
+    else { root.dataset.theme = want; try { localStorage.setItem("dailygames:theme", want); } catch {} }
+    syncTheme();
+  });
+  sys.addEventListener("change", syncTheme);
+  syncTheme();
+
+  strip.style.setProperty("--n", games.length);
+  for (const id of ["count", "strip", "next", "theme", "sort"]) $(id).hidden = false;
+  document.body.classList.add("js");
+  render();
+
+  // Sıfırlanmaları yakalamak için her yarım dakikada bir ve sekmeye dönünce yeniden çiz.
+  setInterval(() => render(), 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+})();
