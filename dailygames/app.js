@@ -37,7 +37,8 @@
   };
   const prune = (days) => { const cut = new Date(Date.now() - 400 * DAY).toISOString().slice(0, 10); return days.filter((d) => d >= cut); };
   const localKey = () => dayKey({ reset: "local" });
-  const flame = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 3.2 4.5 5.4 4.5 10a4.5 4.5 0 0 1-9 0c0-2 1-3.4 2.2-4.4.1 1.5.8 2.6 1.8 3.1C11 9.6 10.6 6.4 12 3z"/></svg>';
+  const flame = '<span class="fire" aria-hidden="true">🔥</span>';
+  const badge = (k, live, big) => `<span class="streak${live ? " streak--live" : ""}${big ? " streak--big" : ""}" title="${k} günlük seri">${flame}<span class="num">${k}</span></span>`;
   const fmtLeft = (ms) => {
     const m = Math.max(1, Math.ceil(ms / 60000));
     const h = Math.floor(m / 60), mm = m % 60;
@@ -249,22 +250,20 @@
       next.innerHTML = `<div class="next__body"><p class="next__label">Bugünlük bu kadar</p>
         <h2 class="next__name">Hepsi bitti.</h2>
         <p class="next__meta">İlk yeni bulmaca <mark>${fmtLeft(soon)}</mark> sonra.</p>
-        ${perfectRun() > 1 ? `<p class="next__streak">${flame}<span><span class="num">${perfectRun()}</span> gündür hepsini bitiriyorsun.</span></p>` : ""}</div>`;
+        </div>`;
+      if (perfectRun() > 1) next.querySelector(".next__name").insertAdjacentHTML("beforeend", " " + badge(perfectRun(), true, true));
       return;
     }
     const big = icon(cur, "icon--big");
     const body = document.createElement("div");
     body.className = "next__body";
     body.innerHTML = `<p class="next__label">${cur.opened ? "Oynuyorsun" : "Sıradaki"}</p><h2 class="next__name"></h2>
-      <p class="next__meta">Bu bulmaca <span class="num"></span> sonra yenileniyor.</p><p class="next__streak" hidden></p><div class="next__actions"></div>`;
-    const cs = run(state.hist[cur.id] || [], dayKey(cur));
-    if (cs > 0) {
-      const line = body.querySelector(".next__streak");
-      line.hidden = false;
-      line.innerHTML = `${flame}<span><span class="num">${cs}</span> günlük serin var. Bugün bitirirsen <span class="num">${cs + 1}</span> olur.</span>`;
-    }
+      <p class="next__meta">Bu bulmaca <span class="num"></span> sonra yenileniyor.</p><div class="next__actions"></div>`;
+
     body.querySelector("h2").textContent = cur.name;
-    body.querySelector(".num").textContent = fmtLeft(msToReset(cur));
+    const cs = run(state.hist[cur.id] || [], dayKey(cur));
+    if (cs > 1) body.querySelector("h2").insertAdjacentHTML("beforeend", " " + badge(cs, false, true));
+    body.querySelector(".next__meta .num").textContent = fmtLeft(msToReset(cur));
     const acts = body.querySelector(".next__actions");
 
     const play = document.createElement("a");
