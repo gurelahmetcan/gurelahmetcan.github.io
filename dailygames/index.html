@@ -74,7 +74,11 @@
       <li data-id="perceptle" data-reset="local" data-tint="pear">
         <a href="https://perceptle.com/">Perceptle</a>
       </li>
-      <li data-id="krillion" data-reset="America/New_York" data-tint="coral" data-icon="assets/icons/krillion.png">
+      <!-- data-trophy: oyunda bulduğumuz nadir bir an. Satırda küçük bir ödül çıkar, dokununca ekran görüntüsü açılır. -->
+      <li data-id="krillion" data-reset="America/New_York" data-tint="coral" data-icon="assets/icons/krillion.png"
+          data-trophy="assets/trophies/krillion-sahlab.png" data-trophy-icon="assets/trophies/krillion-shrimp.png"
+          data-trophy-title="One in a Krillion" data-trophy-note="“Sahlab” · 1.000 m" data-trophy-date="2026-12-20"
+          data-trophy-alt="Krillion sonuç ekranı: parlayan bir karides, altında ONE IN A KRILLION. Kelime Sahlab, +100 puan, 1.000 metre derinlik.">
         <a href="https://krillion.io/">Krillion</a>
       </li>
       <!-- Saat tahmini. -->
@@ -99,6 +103,14 @@
       </li>
     </ol>
   </section>
+
+  <dialog class="zoom" id="zoom" aria-label="Büyük görünüm">
+    <img alt="">
+    <p class="zoom__cap"><strong class="zoom__title" lang="en"></strong><span class="zoom__note"></span><time class="zoom__date"></time></p>
+    <button type="button" class="zoom__close" aria-label="Kapat">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </dialog>
 
 </main>
 <script src="app.js"></script>

@@ -192,3 +192,28 @@ body:not(.js) .game a { font-weight: 600; font-size: var(--text-lg); color: var(
 @keyframes passed-bg { from { opacity: 0; } to { opacity: 1; } }
 @keyframes passed-in { 0% { opacity: 0; transform: translateY(40px) rotate(6deg); } 100% { opacity: 1; transform: none; } }
 @keyframes passed-out { to { opacity: 0; } }
+
+/* Ödül: oyunda bulduğumuz nadir an. Satırda parlayan küçük bir karides, dokununca ekran görüntüsü. */
+.trophy { position: relative; flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 0; padding: 0; border-radius: 14px; background: none; cursor: zoom-in; }
+.trophy::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: radial-gradient(circle, oklch(90% 0.16 88 / 0.55), oklch(90% 0.16 88 / 0) 68%); animation: glow 2.4s var(--ease-in-out) infinite alternate; }
+.trophy img { position: relative; width: auto; height: 36px; filter: drop-shadow(0 1px 0 oklch(45% 0.1 60 / 0.5)); transform-origin: 50% 70%; transition: transform var(--dur-short) var(--ease-spring); }
+.trophy:hover img { transform: rotate(-12deg) scale(1.15); }
+.trophy:active img { transform: scale(0.92); }
+@keyframes glow { from { opacity: 0.55; transform: scale(0.9); } to { opacity: 1; transform: scale(1.08); } }
+.is-sorting .trophy { display: none; }
+.game.is-done .trophy img { filter: none; }
+
+/* Büyük görünüm */
+.zoom { max-width: min(96vw, 900px); padding: 0; border: 0; border-radius: 6px; background: transparent; overflow: visible; }
+.zoom::backdrop { background: color-mix(in oklab, var(--color-accent-ink) 82%, transparent); }
+.zoom[open] { animation: passed-in 420ms var(--ease-spring) both; }
+.zoom img { width: 100%; height: auto; max-height: 86vh; object-fit: contain; border-radius: 6px; image-rendering: auto; box-shadow: 0 20px 60px -10px oklch(5% 0.01 255 / 0.7); }
+.zoom__cap { display: grid; justify-items: center; gap: 2px; margin-top: var(--space-md); text-align: center; color: oklch(95% 0.012 95); }
+.zoom__title { font-size: var(--text-xl); font-weight: 600; letter-spacing: var(--tracking-display); color: var(--color-accent); }
+.zoom__note { font-size: var(--text-md); }
+.zoom__date { font-size: var(--text-sm); color: oklch(78% 0.014 255); }
+.zoom__close { position: absolute; top: -18px; right: -18px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer; color: var(--color-accent-ink); background: var(--color-accent); box-shadow: 0 3px 0 0 var(--color-accent-deep); }
+.zoom__close svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+@media (max-width: 40rem) { .frame__wood { padding: 11px; } .zoom__close { top: -52px; right: 0; } }
+/* Dar ekranda yer yok: karides ikonun köşesine çıkartma gibi yapışır */
+@media (max-width: 40rem) { .trophy { position: absolute; left: 40px; bottom: 2px; z-index: 1; width: 36px; height: 36px; } .trophy img { height: 30px; } }

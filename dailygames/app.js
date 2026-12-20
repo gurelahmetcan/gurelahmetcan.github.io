@@ -95,7 +95,18 @@
     move.innerHTML = `<button type="button" class="move__btn" data-dir="-1" aria-label="${g.name}: yukarı taşı"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="move__btn" data-dir="1" aria-label="${g.name}: aşağı taşı"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="move__grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`;
     move.querySelectorAll(".move__btn").forEach((b) => b.addEventListener("click", () => shift(g, +b.dataset.dir, b.dataset.dir)));
     move.querySelector(".move__grip").addEventListener("pointerdown", (e) => drag(g, e));
-    g.li.append(play, tog, move);
+    const extra = [];
+    if (g.li.dataset.trophy) {
+      const t = document.createElement("button");
+      t.type = "button"; t.className = "trophy";
+      const d = g.li.dataset;
+      Object.assign(t.dataset, { src: d.trophy, alt: d.trophyAlt || "", title: d.trophyTitle || "", note: `${g.name} · ${d.trophyNote || ""}`, date: d.trophyDate || "" });
+      t.title = `${d.trophyTitle || ""}: ${d.trophyNote || ""}`;
+      t.setAttribute("aria-label", `${g.name} ödülü: ${t.title}. Ekran görüntüsünü aç`);
+      t.innerHTML = `<img src="${g.li.dataset.trophyIcon}" alt="" width="44" height="58">`;
+      extra.push(t);
+    }
+    g.li.append(play, ...extra, tog, move);
     g.meta = txt.lastChild; g.tog = tog;
     play.addEventListener("click", () => { g.opened = true; render(); });
   }
@@ -373,4 +384,23 @@
   // Sıfırlanmaları yakalamak için her yarım dakikada bir ve sekmeye dönünce yeniden çiz.
   setInterval(() => render(), 30000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+})();
+
+// Ödül penceresi: satırdaki karidese dokununca ekran görüntüsü büyür, her yere dokununca kapanır.
+(() => {
+  const zoom = document.getElementById("zoom");
+  if (!zoom) return;
+  const img = zoom.querySelector("img");
+  zoom.addEventListener("click", () => zoom.close());
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest(".trophy");
+    if (!t) return;
+    img.src = t.dataset.src; img.alt = t.dataset.alt || "";
+    zoom.querySelector(".zoom__title").textContent = t.dataset.title;
+    zoom.querySelector(".zoom__note").textContent = t.dataset.note;
+    const when = zoom.querySelector(".zoom__date"), iso = t.dataset.date;
+    when.dateTime = iso;
+    when.textContent = iso ? new Date(iso + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "";
+    if (typeof zoom.showModal === "function") zoom.showModal(); else window.open(t.dataset.src, "_blank");
+  });
 })();
