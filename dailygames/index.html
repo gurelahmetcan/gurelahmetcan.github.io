@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Günün oyunları</title>
 <meta name="description" content="Her gün oynadığımız bulmaca oyunları, sırayla.">
@@ -10,109 +10,96 @@
 <script>
   // Tema: seçim yoksa sistemi izler. İlk boyamadan önce uygulanır.
   try { const t = localStorage.getItem("dailygames:theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  document.documentElement.classList.add("js");
 </script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/chillax-500.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="preload" href="assets/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-<main class="page">
+<header class="bar">
+  <h1 class="bar__title">Günün oyunları</h1>
+  <p class="bar__date" id="today"></p>
+  <p class="bar__perfect" id="perfect" hidden></p>
+  <p class="bar__count" id="count" hidden><span id="count-done">0</span>/<span id="count-all">0</span></p>
+  <button type="button" class="bar__btn" id="sort-reset" hidden>Varsayılan sıra</button>
+  <button type="button" class="bar__btn" id="sort" hidden aria-pressed="false">Sırala</button>
+  <button type="button" class="bar__btn bar__btn--icon" id="theme" hidden aria-label="Koyu temaya geç"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>
+</header>
 
-  <div class="bar">
-    <p class="bar__date" id="today">Bugün</p>
-    <button type="button" class="theme" id="theme" hidden aria-label="Koyu temaya geç">
-      <svg class="theme__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
-      <svg class="theme__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
-    </button>
-  </div>
-
-  <header class="top">
-    <h1>Günün oyunları</h1>
-    <div class="top__side">
-      <p class="top__count" id="count" hidden><span class="num" id="count-done">0</span><span class="top__of">/ <span class="num" id="count-all">0</span></span></p>
-      <p class="top__perfect" id="perfect" hidden title="Bütün oyunları bitirdiğin gün serisi"></p>
-    </div>
-  </header>
-
-  <!-- İmza: her oyun bir karton kare. Biten kare yeşile döner. -->
-  <section class="strip" aria-label="Bugünkü ilerleme" id="strip" hidden>
-    <div class="strip__tiles" id="strip-tiles"></div>
+<main class="desk" id="desk">
+  <section class="stage" id="stage" aria-live="polite" hidden>
+    <div class="stage__top"><span class="stage__icon" id="stage-icon"></span><span class="stage__state" id="stage-state"></span><span class="streak" id="stage-streak" hidden></span><span class="stage__left" id="stage-left"></span></div>
+    <h2 class="stage__name" id="stage-name"><span class="sr" id="stage-text"></span><svg id="stage-word" aria-hidden="true"><path class="s"/><path class="f"/></svg></h2>
+    <p class="stage__line" id="stage-line" hidden></p>
+    <div class="stage__acts" id="stage-acts"><a class="act" id="play" target="_blank" rel="noopener"></a><button type="button" class="act" id="finish">Bitti</button><button type="button" class="act" id="later">Sonra</button></div>
   </section>
-
-  <section class="next" id="next" hidden aria-live="polite"></section>
-
-  <section class="all">
-    <div class="all__head">
-      <h2>Hepsi</h2>
-      <button type="button" class="link" id="sort-reset" hidden>Varsayılan sıra</button>
-      <button type="button" class="chip" id="sort" hidden aria-pressed="false">Sırala</button>
-    </div>
     <!--
       OYUN LİSTESİ: yeni oyun eklemek için bir <li> kopyala. Sıra buradaki sıradır.
-      data-reset: "local" (oyuncunun kendi gece yarısı) veya bir saat dilimi ("UTC", "America/New_York", "Etc/GMT-2" = UTC+2).
+      data-reset: "local" (oyuncunun kendi gece yarısı) veya bir saat dilimi. Bütün biçimler time.js başında yazıyor.
       data-icon: assets/icons içindeki ikon dosyası (yoksa adın baş harfi gösterilir).
-      data-tint: ikon yoksa kare rengi: pear, blue, coral, mint.
+      data-tint: renk verilmezse oyunun rengi: pear, blue, coral, mint.
+      data-color: oyunun rengi ve üstündeki yazı rengi, "zemin,harf". Yazılmazsa data-tint kullanılır.
     -->
     <ol class="games" id="games">
-      <li data-id="wordle" data-reset="local" data-tint="mint" data-icon="assets/icons/wordle.png">
+      <li data-id="wordle" data-color="#6DBB63,#0E2A12" data-reset="local" data-tint="mint" data-icon="assets/icons/wordle.png">
         <a href="https://www.nytimes.com/games/wordle/index.html">Wordle</a>
       </li>
-      <li data-id="connections" data-reset="local" data-tint="blue" data-icon="assets/icons/connections.png">
+      <li data-id="connections" data-color="#B7A5F7,#24124F" data-reset="local" data-tint="blue" data-icon="assets/icons/connections.png">
         <a href="https://www.nytimes.com/games/connections">Connections</a>
       </li>
-      <li data-id="strands" data-reset="local" data-tint="pear" data-icon="assets/icons/strands.png">
+      <li data-id="strands" data-color="#8AD6E0,#0B343C" data-reset="local" data-tint="pear" data-icon="assets/icons/strands.png">
         <a href="https://www.nytimes.com/games/strands">Strands</a>
       </li>
-      <!-- Saat tahmini: sitenin kodunda net bulunamadı. -->
-      <li data-id="valodle" data-reset="Etc/GMT-2" data-tint="coral" data-icon="assets/icons/valodle.webp">
+      <!-- Sitenin kendi sayacı: UTC gece yarısı. -->
+      <li data-id="valodle" data-color="#F4524D,#3A0608" data-reset="UTC" data-tint="coral" data-icon="assets/icons/valodle.webp">
         <a href="https://valodle.eu/classic">Valodle</a>
       </li>
-      <!-- LoLdle Avrupa döngüsü: UTC+2 gece yarısı (sitenin kendi metni). -->
-      <li data-id="loldle" data-reset="Etc/GMT-2" data-tint="blue" data-icon="assets/icons/loldle.ico">
+      <!-- Sitenin kodu: Avrupa UTC+2, Amerika UTC-6 gece yarısı. Hangisi yakınsa o. -->
+      <li data-id="loldle" data-color="#0C3A48,#EDBB4A" data-reset="Etc/GMT-2|Etc/GMT+6" data-tint="blue" data-icon="assets/icons/loldle.ico">
         <a href="https://loldle.net/">LoLdle</a>
       </li>
-      <li data-id="perceptle" data-reset="local" data-tint="pear">
+      <li data-id="perceptle" data-color="#F7D23B,#2B2203" data-reset="local" data-tint="pear">
         <a href="https://perceptle.com/">Perceptle</a>
       </li>
       <!-- data-trophy: oyunda bulduğumuz nadir bir an. Satırda küçük bir ödül çıkar, dokununca ekran görüntüsü açılır. -->
-      <li data-id="krillion" data-reset="America/New_York" data-tint="coral" data-icon="assets/icons/krillion.png"
+      <li data-id="krillion" data-color="#14284F,#FF8A8F" data-reset="America/New_York" data-tint="coral" data-icon="assets/icons/krillion.png"
           data-trophy="assets/trophies/krillion-sahlab.png" data-trophy-icon="assets/trophies/krillion-shrimp.png"
           data-trophy-title="One in a Krillion" data-trophy-note="“Sahlab” · 1.000 m" data-trophy-date="2026-12-19"
           data-trophy-alt="Krillion sonuç ekranı: parlayan bir karides, altında ONE IN A KRILLION. Kelime Sahlab, +100 puan, 1.000 metre derinlik.">
         <a href="https://krillion.io/">Krillion</a>
       </li>
-      <!-- Saat tahmini. -->
-      <li data-id="tradle" data-reset="UTC" data-tint="blue" data-icon="assets/icons/tradle.ico">
+      <!-- Sitenin kodu: oyuncunun kendi gece yarısı. -->
+      <li data-id="tradle" data-color="#C6DCEB,#14303F" data-reset="local" data-tint="blue" data-icon="assets/icons/tradle.ico">
         <a href="https://tradle.net/">Tradle</a>
       </li>
-      <!-- Saat tahmini. -->
-      <li data-id="semantle" data-reset="UTC" data-tint="mint" data-icon="assets/icons/semantle.ico">
+      <!-- Sitenin kodu: New York saatiyle 20:00 (Almanya’da 02:00). -->
+      <li data-id="semantle" data-color="#3E8BEA,#04182F" data-reset="America/New_York 20:00" data-tint="mint" data-icon="assets/icons/semantle.ico">
         <a href="https://semantle.com/">Semantle</a>
       </li>
-      <!-- Saat tahmini. -->
-      <li data-id="fermi" data-reset="local" data-tint="pear" data-icon="assets/icons/fermi.png">
+      <!-- Sitenin SSS sayfası: New York saatiyle gece yarısı. -->
+      <li data-id="fermi" data-color="#F9813F,#3A1303" data-reset="America/New_York" data-tint="pear" data-icon="assets/icons/fermi.png">
         <a href="https://fermi.gg/">Fermi</a>
       </li>
-      <!-- Saat tahmini. -->
-      <li data-id="hbd" data-reset="local" data-tint="coral" data-icon="assets/icons/hbd.ico">
+      <!-- Sitenin kendi sayacı: UTC gece yarısı. -->
+      <li data-id="hbd" data-color="#F3A0C4,#3A0A22" data-reset="UTC" data-tint="coral" data-icon="assets/icons/hbd.ico">
         <a href="https://hbd.gg/play/">EthnoGuesser</a>
       </li>
       <!-- Sitenin SSS sayfası: New York saatiyle gece yarısı. -->
-      <li data-id="poopdle" data-reset="America/New_York" data-tint="coral" data-icon="assets/icons/poopdle.png">
+      <li data-id="poopdle" data-color="#6A3C1F,#F6CB94" data-reset="America/New_York" data-tint="coral" data-icon="assets/icons/poopdle.png">
         <a href="https://www.poopdle.games/">Poopdle</a>
       </li>
     </ol>
-  </section>
-
-  <dialog class="zoom" id="zoom" aria-label="Büyük görünüm">
-    <img alt="">
-    <p class="zoom__cap"><strong class="zoom__title" lang="en"></strong><span class="zoom__note"></span><time class="zoom__date"></time></p>
-    <button type="button" class="zoom__close" aria-label="Kapat">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-    </button>
-  </dialog>
-
 </main>
-<script src="app.js"></script>
+
+<dialog class="zoom" id="zoom" aria-label="Ödül">
+  <img alt="">
+  <p class="zoom__cap"><strong class="zoom__title" lang="en"></strong><span class="zoom__note"></span><time class="zoom__date"></time></p>
+  <button type="button" class="zoom__close" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+</dialog>
+
+<script src="letters.js?v=3"></script>
+<script src="time.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
